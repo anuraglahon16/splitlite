@@ -10,7 +10,11 @@ export default function CreateGroupForm({ onCreated }) {
   async function handleSubmit(e) {
     e.preventDefault();
     const trimmed = name.trim();
-    if (!trimmed || busy) return;
+    if (busy) return;
+    if (!trimmed) {
+      setError('Group name is required');
+      return;
+    }
     setBusy(true);
     setError('');
     try {
@@ -38,7 +42,7 @@ export default function CreateGroupForm({ onCreated }) {
         />
       </div>
       <button type="submit" className="btn btn-primary" data-testid="create-group-button" disabled={busy}>
-        Create group
+        {busy ? 'Creating…' : 'Create group'}
       </button>
       {error && <p className="form-error full" role="alert">{error}</p>}
     </form>

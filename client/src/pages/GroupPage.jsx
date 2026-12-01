@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import Header from '../components/Header.jsx';
 import AddMemberForm from '../components/AddMemberForm.jsx';
 import AddExpenseForm from '../components/AddExpenseForm.jsx';
+import LoadError from '../components/LoadError.jsx';
 import { formatDate, formatMoney, formatShare } from '../components/format.js';
 import { useApi } from '../api/useApi.js';
 
@@ -18,6 +19,7 @@ export default function GroupPage() {
   const [data, setData] = useState(null);
   const [notFound, setNotFound] = useState(false);
   const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -35,7 +37,7 @@ export default function GroupPage() {
     return () => {
       cancelled = true;
     };
-  }, [api, id]);
+  }, [api, id, attempt]);
 
   function handleMemberAdded(member) {
     // A new member shares no existing expenses, so their balance starts at zero.
@@ -59,7 +61,7 @@ export default function GroupPage() {
       </div>
     );
   } else if (error) {
-    body = <p className="form-error" role="alert">{error}</p>;
+    body = <LoadError message={error} onRetry={() => setAttempt((n) => n + 1)} />;
   } else if (!data) {
     body = <p className="loading">Loading…</p>;
   } else {

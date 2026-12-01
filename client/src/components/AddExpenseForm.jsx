@@ -3,6 +3,7 @@ import { useApi } from '../api/useApi.js';
 import { formatMoney } from './format.js';
 
 const toCents = (v) => Math.round(parseFloat(v) * 100);
+const MAX_CENTS = 100000000; // $1,000,000.00, matches the API contract
 
 export default function AddExpenseForm({ groupId, members, onAdded }) {
   const api = useApi();
@@ -22,10 +23,27 @@ export default function AddExpenseForm({ groupId, members, onAdded }) {
   async function handleSubmit(e) {
     e.preventDefault();
     const desc = description.trim();
-    if (!desc || !(amountCents > 0) || !paidBy || busy) return;
+    if (busy) return;
+    const problem = !desc
+      ? 'Description is required'
+      : !(amountCents > 0)
+        ? 'Amount must be greater than zero'
+        : amountCents > MAX_CENTS
+          ? 'Amount must be $1,000,000.00 or less'
+          : !paidBy
+            ? 'Choose who paid'
+            : '';
+    if (problem) {
+      setError(problem);
+      return;
+    }
 
     const body = { description: desc, amount_cents: amountCents, paid_by_member_id: Number(paidBy) };
     if (splitType === 'exact') {
+      if (members.some((m) => toCents(exact[m.id]) < 0)) {
+        setError("Split amounts can't be negative");
+        return;
+      }
       if (leftCents !== 0) {
         setError('Split amounts must add up to the total');
         return;
@@ -108,7 +126,7 @@ export default function AddExpenseForm({ groupId, members, onAdded }) {
         </select>
       </div>
       <button type="submit" className="btn btn-primary" data-testid="add-expense-button" disabled={busy}>
-        Add expense
+        {busy ? 'Adding…' : 'Add expense'}
       </button>
 
       {splitType === 'exact' && (

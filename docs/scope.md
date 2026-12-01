@@ -15,9 +15,9 @@ A React+Vite UI talking to an Express API, with data and auth stored locally in 
 
 ## Build level
 
-**MVP**
+**Prod** (raised from MVP after the first build; the MVP is preserved at git tag `mvp-submission`)
 
-Real signup/login with a self-issued JWT and real data in SQLite; the one core loop (group → expense → balances) works end-to-end, with no polish beyond that.
+Everything in MVP (real signup/login with a self-issued JWT, real data in SQLite, the core loop end to end), plus: input validation with a visible message on every form, loading states on every page and button, recovery screens for load failures (with "Try again"), crashes, unknown URLs, and expired sessions, and at least one error-path test per loop. No new features were added for this level.
 
 ## Core loop
 

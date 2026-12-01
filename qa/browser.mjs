@@ -177,5 +177,80 @@ await step('demo Goa Trip page renders balances + expenses', async () => {
   await page.screenshot({ path: shots + '/04-demo-goa.png', fullPage: true });
 });
 await step('no uncaught page errors', async () => { expect(errors.length === 0, errors.join(' | ')); });
+
+// ---------- Prod level: error paths (one or more per loop) ----------
+const API = 'http://localhost:3001';
+const expenseCount = () => page.locator('[data-testid="expenses-list"] li').count();
+await step('ERR validation: blank member name shows "Member name is required"', async () => {
+  await page.getByRole('button', { name: 'Add member' }).click();
+  await page.getByText('Member name is required').waitFor({ timeout: 3000 });
+});
+await step('ERR validation: blank description / zero / >$1M amount show messages, nothing saved', async () => {
+  const before = await expenseCount();
+  await page.getByRole('button', { name: 'Add expense' }).click();
+  await page.getByText('Description is required').waitFor({ timeout: 3000 });
+  await page.getByLabel('Description').fill('Villa deposit');
+  await page.getByLabel('Amount').fill('0');
+  await page.getByRole('button', { name: 'Add expense' }).click();
+  await page.getByText('Amount must be greater than zero').waitFor({ timeout: 3000 });
+  await page.getByLabel('Amount').fill('2000000');
+  await page.getByRole('button', { name: 'Add expense' }).click();
+  await page.getByText('Amount must be $1,000,000.00 or less').waitFor({ timeout: 3000 });
+  expect(await expenseCount() === before, 'an invalid expense was saved');
+});
+await step('ERR network: add expense while server unreachable shows message, nothing added', async () => {
+  const before = await expenseCount();
+  await page.route(`${API}/groups/*/expenses`, (r) => r.abort());
+  await page.getByLabel('Amount').fill('45');
+  await page.getByRole('button', { name: 'Add expense' }).click();
+  await page.getByText('Could not reach the server. Please try again.').waitFor({ timeout: 3000 });
+  expect(await expenseCount() === before, 'expense appeared despite failure');
+  expect(await page.getByLabel('Description').inputValue() === 'Villa deposit', 'form was cleared on failure');
+  await page.unroute(`${API}/groups/*/expenses`);
+});
+await step('ERR load failure: dashboard shows error + "Try again" recovers', async () => {
+  await page.route(`${API}/groups`, (r) => r.abort());
+  await page.goto(W + '/groups');
+  await page.getByTestId('load-error').waitFor();
+  await page.getByText('Could not reach the server. Please try again.').waitFor();
+  await page.screenshot({ path: shots + '/06-load-error.png' });
+  await page.unroute(`${API}/groups`);
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await page.locator('[data-testid^="group-card-"]', { hasText: 'Goa Trip' }).waitFor();
+});
+await step('ERR crash: malformed data shows "Something went wrong" screen, not a blank page', async () => {
+  await page.route(`${API}/groups`, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"groups":"oops"}' }));
+  await page.goto(W + '/groups');
+  await page.getByTestId('crash-screen').waitFor();
+  await page.getByRole('button', { name: 'Reload page' }).waitFor();
+  await page.unroute(`${API}/groups`);
+  await page.getByRole('button', { name: 'Reload page' }).click();
+  await page.getByRole('heading', { name: 'Your groups' }).waitFor();
+});
+await step('ERR unknown URL shows "Page not found"', async () => {
+  await page.goto(W + '/no-such-page');
+  await page.getByRole('heading', { name: 'Page not found' }).waitFor();
+});
+await step('ERR expired session: bad token -> /login with "Your session has expired" notice', async () => {
+  await page.evaluate(() => localStorage.setItem('splitlite_token', 'expired.or.tampered'));
+  await page.goto(W + '/groups');
+  await page.waitForURL('**/login');
+  await page.getByText('Your session has expired. Please log in again.').waitFor({ timeout: 3000 });
+  await page.screenshot({ path: shots + '/07-session-expired.png' });
+});
+await step('ERR login validation: bad email shows "Enter a valid email"', async () => {
+  await page.getByLabel('Email').fill('not-an-email'); await page.getByLabel('Password').fill('whatever');
+  await page.getByRole('button', { name: 'Log in' }).click();
+  await page.getByText('Enter a valid email').waitFor({ timeout: 3000 });
+});
+await step('ERR blank group name shows "Group name is required"', async () => {
+  await page.getByLabel('Email').fill('demo@splitlite.app'); await page.getByLabel('Password').fill('demo1234');
+  await page.getByRole('button', { name: 'Log in' }).click(); await page.waitForURL('**/groups');
+  await page.locator('[data-testid^="group-card-"]', { hasText: 'Flat 4B' }).waitFor();
+  const before = await page.locator('[data-testid^="group-card-"]').count();
+  await page.getByRole('button', { name: 'Create group' }).click();
+  await page.getByText('Group name is required').waitFor({ timeout: 3000 });
+  expect(await page.locator('[data-testid^="group-card-"]').count() === before, 'blank group created');
+});
 console.log(`\n${pass}/${pass + fail} browser checks passed`);
 await browser.close();

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Header from '../components/Header.jsx';
 import CreateGroupForm from '../components/CreateGroupForm.jsx';
+import LoadError from '../components/LoadError.jsx';
 import { formatMoney, pluralMembers } from '../components/format.js';
 import { useApi } from '../api/useApi.js';
 
@@ -15,9 +16,11 @@ export default function GroupsPage() {
   const api = useApi();
   const [groups, setGroups] = useState(null);
   const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
+    setError('');
     api
       .listGroups()
       .then((data) => !cancelled && setGroups(data.groups))
@@ -25,7 +28,7 @@ export default function GroupsPage() {
     return () => {
       cancelled = true;
     };
-  }, [api]);
+  }, [api, attempt]);
 
   return (
     <>
@@ -34,7 +37,7 @@ export default function GroupsPage() {
         <h1>Your groups</h1>
         <CreateGroupForm onCreated={(group) => setGroups((prev) => [group, ...(prev || [])])} />
 
-        {error && <p className="form-error" role="alert">{error}</p>}
+        {error && <LoadError message={error} onRetry={() => setAttempt((n) => n + 1)} />}
         {!groups && !error && <p className="loading">Loading…</p>}
         {groups && groups.length === 0 && (
           <p className="empty">No groups yet. Create your first one above.</p>

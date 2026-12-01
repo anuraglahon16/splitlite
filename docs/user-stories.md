@@ -1,6 +1,6 @@
 # User stories
 
-_Level: MVP. Expanded from `docs/prd.md`._
+_Level: Prod (raised from MVP). Expanded from `docs/prd.md`. Error-path criteria for every Must-have story are in "Error paths (Prod level)" below._
 
 Routes used throughout: `/` (landing), `/signup`, `/login`, `/groups` (dashboard, protected), `/groups/:id` (group page, protected). Money is shown as `$` with two decimals, e.g. `$30.00`.
 
@@ -170,6 +170,19 @@ Routes used throughout: `/` (landing), `/signup`, `/login`, `/groups` (dashboard
 
 **Priority:** Must-have
 **Effort:** Small
+
+## Error paths (Prod level)
+
+Each line is driven by `qa/browser.mjs`. Network failures and crashes are simulated by intercepting API requests in the browser.
+
+- **Stories 1–2 (sign up, log in).** Given `/login`, when the email is "not-an-email" and "Log in" is clicked, then "Enter a valid email" is visible. While a request is in flight the button reads "Logging in…" / "Creating account…" and is disabled.
+- **Story 3 (session).** Given a stored token that the server rejects, when the user opens `/groups`, then they land on `/login` and "Your session has expired. Please log in again." is visible.
+- **Story 5 (protected pages).** Given any unknown URL such as `/no-such-page`, then the heading "Page not found" is visible.
+- **Story 6 (see my groups).** Given the server can't be reached, when `/groups` loads, then "Could not reach the server. Please try again." and a "Try again" button are visible; when the server is back and "Try again" is clicked, then the group cards appear.
+- **Story 7 (create a group).** Given an empty "Group name", when "Create group" is clicked, then "Group name is required" is visible and no card is added.
+- **Story 8 (add members).** Given an empty "Member name", when "Add member" is clicked, then "Member name is required" is visible.
+- **Stories 9 and 9b (add an expense).** Given an empty "Description", then "Description is required"; given amount 0, then "Amount must be greater than zero"; given amount 2000000, then "Amount must be $1,000,000.00 or less"; in each case the expense list doesn't change. Given the server can't be reached when "Add expense" is clicked, then "Could not reach the server. Please try again." is visible, no expense is added, and the description stays filled in.
+- **All pages (crash).** Given the API returns malformed data, then a "Something went wrong" screen with a "Reload page" button is visible instead of a blank page; after the data is fixed, "Reload page" restores the app.
 
 ## Should-have
 

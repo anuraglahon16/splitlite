@@ -18,6 +18,7 @@ export default function SignupPage() {
     <AuthForm
       title="Create your account"
       buttonText="Sign up"
+      busyText="Creating account…"
       buttonTestId="signup-button"
       validate={validate}
       onSubmit={async (email, password) => {

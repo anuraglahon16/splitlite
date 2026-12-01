@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 // Shared email + password form used by the login and signup pages.
-export default function AuthForm({ title, buttonText, buttonTestId, onSubmit, validate, footer }) {
+// notice: an informational line shown above the form (e.g. "session expired").
+export default function AuthForm({ title, buttonText, busyText, buttonTestId, onSubmit, validate, footer, notice, onAttempt }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -10,7 +13,12 @@ export default function AuthForm({ title, buttonText, buttonTestId, onSubmit, va
 
   async function handleSubmit(e) {
     e.preventDefault();
-    const clientError = validate ? validate({ email, password }) : '';
+    if (busy) return;
+    if (onAttempt) onAttempt();
+    let clientError = '';
+    if (!EMAIL_RE.test(email.trim())) clientError = 'Enter a valid email';
+    else if (!password) clientError = 'Enter your password';
+    else if (validate) clientError = validate({ email, password });
     if (clientError) {
       setError(clientError);
       return;
@@ -28,8 +36,9 @@ export default function AuthForm({ title, buttonText, buttonTestId, onSubmit, va
   return (
     <div className="auth-page">
       <Link to="/" className="brand auth-brand">SplitLite</Link>
-      <form className="card auth-card" onSubmit={handleSubmit} noValidate>
+      <form className="card auth-card" onSubmit={handleSubmit} noValidate aria-busy={busy}>
         <h1>{title}</h1>
+        {notice && !error && <p className="notice" role="status" data-testid="auth-notice">{notice}</p>}
         <label htmlFor="email">Email</label>
         <input
           id="email"
@@ -52,7 +61,7 @@ export default function AuthForm({ title, buttonText, buttonTestId, onSubmit, va
         />
         {error && <p className="form-error" role="alert">{error}</p>}
         <button type="submit" className="btn btn-primary btn-block" data-testid={buttonTestId} disabled={busy}>
-          {buttonText}
+          {busy ? busyText : buttonText}
         </button>
         <p className="auth-footer">{footer}</p>
       </form>

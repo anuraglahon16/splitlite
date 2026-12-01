@@ -1,6 +1,6 @@
 # SplitLite — PRD
 
-_Built with Sprint Zero. Reference: Splitwise. Level: MVP._
+_Built with Sprint Zero. Reference: Splitwise. Level: Prod (raised from MVP; see section 6b)._
 
 ## 1. Problem statement
 
@@ -104,6 +104,18 @@ A reviewer watching the demo logs in with the demo account and lands on a dashbo
 **See balances.** Given a group with expenses, when the owner views the group page, then each member shows a net balance: "owes $X" (in red) if they owe, "is owed $X" (in green) if owed, or "settled up" if zero. After adding a new expense, the balances update without a manual refresh. The balances across all members always sum to zero.
 
 **List expenses.** Given a group with expenses, when the owner opens it, then expenses are listed newest first, each with description, amount, payer name, and date.
+
+## 6b. Prod-level error paths
+
+Every Must-have story also has an error path:
+
+- **Sign up / log in.** An invalid email shows "Enter a valid email"; a blank password shows "Enter your password". The button reads "Creating account…" / "Logging in…" and is disabled while the request runs, so a double click can't submit twice.
+- **Session.** If a stored session is no longer valid (expired or tampered), the user is sent to the login page with "Your session has expired. Please log in again." The same happens if it expires mid-use.
+- **Protected pages.** An unknown URL shows "Page not found" with a link home instead of a blank screen.
+- **Groups list and group page.** If data can't load (server down, no connection), the page shows "Could not reach the server. Please try again." with a "Try again" button that reloads only the data.
+- **Create a group / add a member.** A blank name shows "Group name is required" / "Member name is required" and nothing is saved.
+- **Add an expense.** A blank description, a zero or negative amount, or an amount over $1,000,000.00 each show a specific message and nothing is saved. A negative exact-split amount shows "Split amounts can't be negative". If the request fails, the message is shown and the form keeps what the user typed so they can retry.
+- **Unexpected crash.** Any rendering error shows a "Something went wrong" screen with "Reload page" and "Go to your groups", never a blank page.
 
 ## 7. Risks & assumptions
 

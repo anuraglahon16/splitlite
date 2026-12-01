@@ -132,17 +132,19 @@ SplitLite is a deliberately small version of Splitwise. It proves one thing work
 - **We chose:** Playwright driven by the QA sub-agent through the Playwright MCP.
 - **Reason:** browser-driven tests catch the real user journey, including signup, login, logout, and protected pages. MCP means the agent drives the browser without us wiring a test framework by hand.
 
-### Build level: MVP
+### Build level: MVP, then raised to Prod
 
-- **We chose:** MVP.
-- **Reason:** the goal is to show the idea actually works with real logins and saved data. A clickable mock wouldn't prove the balance maths, and Prod-level polish isn't needed for a 60 to 90 second demo.
+- **First build:** MVP. The goal was to show the idea works with real logins and saved data. That version passed QA and is preserved at git tag `mvp-submission`, since the assignment brief asks for MVP.
+- **Then:** the product owner asked for a "real production" feel. We applied Sprint Zero's own definition of Prod: validation with visible messages on every form, loading states, recovery screens (load failure with "Try again", crash screen, page not found, session expired), and an error-path test per loop. No new features.
+- **Why not more:** security hardening (rate limits, a required token secret), new features (settle up, edit and delete), and deployment were offered and deliberately left out. Each is a separate decision; see "What we'd add next".
+- **Contract impact:** no endpoints or response shapes changed. One error message was split out: amounts over $1,000,000.00 now say so, instead of the misleading "Amount must be greater than zero".
 
 ## Deviations found during the build
 
 ### QA ran through the Playwright library, not the Playwright MCP
 
 - **Planned:** the QA sub-agent drives the browser through the Playwright MCP.
-- **What happened:** the MCP was registered and connected, but its browser tools did not load into the build session, and the sub-agents had no shell on this Windows machine. The orchestrator ran the same checks itself with the Playwright library in headless Chromium (`qa/browser.mjs`, 25 checks), plus contract tests against the API (`qa/api.mjs`, 35 checks). The exact-split browser test caught a real bug on its first run: the frontend's API helper dropped the new `split_type` and `shares` fields, so exact splits were silently saved as equal. Fixed and re-tested green.
+- **What happened:** the MCP was registered and connected, but its browser tools did not load into the build session, and the sub-agents had no shell on this Windows machine. The orchestrator ran the same checks itself with the Playwright library in headless Chromium (`qa/browser.mjs`, 34 checks including 9 Prod error paths), plus contract tests against the API (`qa/api.mjs`, 36 checks). The exact-split browser test caught a real bug on its first run: the frontend's API helper dropped the new `split_type` and `shares` fields, so exact splits were silently saved as equal. Fixed and re-tested green.
 - **Impact:** none on what was tested. The auth dance, protected routes, and the core loop were all driven in a real browser.
 
 ### New member's zero balance is added on the page, not returned by the API
@@ -161,4 +163,5 @@ SplitLite is a deliberately small version of Splitwise. It proves one thing work
 2. **Edit and delete expenses.** Mistakes happen, and without this a typo stays in the balances forever.
 3. **Equal split among selected members.** Tick who shares an expense and split equally among them, which is quicker than typing $0 for people in the exact-amounts split.
 4. **Percentage and share-based splits.** Exact amounts already covers uneven bills; these are convenience on top.
-5. **Member accounts and invites.** The biggest jump in value, since it makes the group shared, but also the biggest jump in work (email, permissions).
+5. **Security hardening before any real deployment.** Require a real token secret outside development, rate-limit login attempts, and add security headers. Not needed on localhost, but required before going online.
+6. **Member accounts and invites.** The biggest jump in value, since it makes the group shared, but also the biggest jump in work (email, permissions).

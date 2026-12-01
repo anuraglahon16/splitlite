@@ -1,6 +1,6 @@
 # API contract
 
-_Sprint Zero build. Stack: node-react. Data layer: local. Level: MVP._
+_Sprint Zero build. Stack: node-react. Data layer: local. Level: Prod (raised from MVP; endpoints and shapes unchanged, one error message split out)._
 
 ## Auth
 
@@ -273,7 +273,7 @@ Invalid, missing, or expired tokens return `401 Unauthorized`. Every group is sc
 }
 ```
 
-**Notes:** returns the updated balances so the page can update immediately without a second request. Validation: description trimmed, 1 to 100 characters, else `400 { "error": "invalid_description", "message": "Description is required" }`; `amount_cents` must be an integer from 1 to 100000000, else `400 { "error": "invalid_amount", "message": "Amount must be greater than zero" }`; `paid_by_member_id` must be a member of this group, else `400 { "error": "invalid_payer", "message": "Choose who paid" }`; `split_type`, if sent, must be `"equal"` or `"exact"`, else `400 { "error": "invalid_split_type", "message": "Split must be equal or exact" }`; for `"exact"`, `shares` must follow the exact-split rules above, else `400 { "error": "invalid_shares", "message": "Split amounts must add up to the total" }`. `shares` is ignored for `"equal"`. `404` if the group is not found or not owned by the user.
+**Notes:** returns the updated balances so the page can update immediately without a second request. Validation: description trimmed, 1 to 100 characters, else `400 { "error": "invalid_description", "message": "Description is required" }`; `amount_cents` must be an integer of at least 1, else `400 { "error": "invalid_amount", "message": "Amount must be greater than zero" }`, and at most 100000000, else `400 { "error": "invalid_amount", "message": "Amount must be $1,000,000.00 or less" }`; `paid_by_member_id` must be a member of this group, else `400 { "error": "invalid_payer", "message": "Choose who paid" }`; `split_type`, if sent, must be `"equal"` or `"exact"`, else `400 { "error": "invalid_split_type", "message": "Split must be equal or exact" }`; for `"exact"`, `shares` must follow the exact-split rules above, else `400 { "error": "invalid_shares", "message": "Split amounts must add up to the total" }`. `shares` is ignored for `"equal"`. `404` if the group is not found or not owned by the user.
 
 ### Endpoints deliberately not provided
 

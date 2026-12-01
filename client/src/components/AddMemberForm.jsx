@@ -10,7 +10,11 @@ export default function AddMemberForm({ groupId, onAdded }) {
   async function handleSubmit(e) {
     e.preventDefault();
     const trimmed = name.trim();
-    if (!trimmed || busy) return;
+    if (busy) return;
+    if (!trimmed) {
+      setError('Member name is required');
+      return;
+    }
     setBusy(true);
     setError('');
     try {
@@ -38,7 +42,7 @@ export default function AddMemberForm({ groupId, onAdded }) {
         />
       </div>
       <button type="submit" className="btn btn-primary" data-testid="add-member-button" disabled={busy}>
-        Add member
+        {busy ? 'Adding…' : 'Add member'}
       </button>
       {error && <p className="form-error full" role="alert">{error}</p>}
     </form>

@@ -214,10 +214,15 @@ router.post('/:id/expenses', (req, res, next) => {
     }
 
     const amount = body.amount_cents;
-    if (!Number.isInteger(amount) || amount < 1 || amount > 100000000) {
+    if (!Number.isInteger(amount) || amount < 1) {
       return res
         .status(400)
         .json({ error: 'invalid_amount', message: 'Amount must be greater than zero' });
+    }
+    if (amount > 100000000) {
+      return res
+        .status(400)
+        .json({ error: 'invalid_amount', message: 'Amount must be $1,000,000.00 or less' });
     }
 
     const payerId = body.paid_by_member_id;

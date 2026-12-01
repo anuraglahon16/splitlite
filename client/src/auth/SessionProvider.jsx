@@ -2,7 +2,13 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import * as client from '../api/client.js';
 
 const TOKEN_KEY = 'splitlite_token';
+const NOTICE_KEY = 'splitlite_notice';
+export const EXPIRED_NOTICE = 'Your session has expired. Please log in again.';
 const SessionContext = createContext(null);
+
+// Message for the login page (e.g. after an expired session). Cleared on the next login attempt.
+export const peekNotice = () => sessionStorage.getItem(NOTICE_KEY) || '';
+export const clearNotice = () => sessionStorage.removeItem(NOTICE_KEY);
 
 export function SessionProvider({ children }) {
   const [accessToken, setAccessToken] = useState(() => localStorage.getItem(TOKEN_KEY));
@@ -22,6 +28,7 @@ export function SessionProvider({ children }) {
       .catch((err) => {
         if (cancelled) return;
         if (err.status === 401) {
+          sessionStorage.setItem(NOTICE_KEY, EXPIRED_NOTICE);
           localStorage.removeItem(TOKEN_KEY);
           setAccessToken(null);
           setUser(null);
@@ -51,7 +58,9 @@ export function SessionProvider({ children }) {
     [saveSession]
   );
 
-  const signOut = useCallback(() => {
+  // signOut() is a normal logout; signOut(EXPIRED_NOTICE) also tells the login page why.
+  const signOut = useCallback((notice) => {
+    if (typeof notice === 'string') sessionStorage.setItem(NOTICE_KEY, notice);
     localStorage.removeItem(TOKEN_KEY);
     setAccessToken(null);
     setUser(null);

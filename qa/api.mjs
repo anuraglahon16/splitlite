@@ -51,6 +51,8 @@ r = await call('POST', `/groups/${gid}/expenses`, { description: 'Beach dinner',
 ok('expense 201 + balances', r.s === 201 && r.j.expense.split_count === 4 && JSON.stringify(r.j.balances.map(b => b.balance_cents)) === '[9000,-3000,-3000,-3000]', JSON.stringify(r.j));
 r = await call('POST', `/groups/${gid}/expenses`, { description: 'Taxi', amount_cents: 8000, paid_by_member_id: ids.Rohan }, t);
 ok('second expense balances', JSON.stringify(r.j.balances.map(b => b.balance_cents)) === '[7000,3000,-5000,-5000]', JSON.stringify(r.j.balances));
+r = await call('POST', `/groups/${gid}/expenses`, { description: 'Too much', amount_cents: 100000001, paid_by_member_id: you }, t);
+ok('over $1M 400 with its own message', r.s === 400 && r.j.message === 'Amount must be $1,000,000.00 or less', JSON.stringify(r));
 for (const [body, label] of [[{ description: 'x', amount_cents: 0, paid_by_member_id: you }, 'zero amt'], [{ description: '', amount_cents: 100, paid_by_member_id: you }, 'blank desc'], [{ description: 'x', amount_cents: 100, paid_by_member_id: 999999 }, 'bad payer']]) { r = await call('POST', `/groups/${gid}/expenses`, body, t); ok(label + ' 400', r.s === 400, JSON.stringify(r)); }
 g = await call('GET', '/groups/' + gid, null, t);
 ok('expenses newest first', g.j.expenses[0].description === 'Taxi' && g.j.expenses[0].paid_by.name === 'Rohan' && /Z$/.test(g.j.expenses[0].created_at), JSON.stringify(g.j.expenses));
